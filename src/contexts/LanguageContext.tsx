@@ -46,7 +46,7 @@ const translations = {
     exampleInput: 'Input:',
     exampleOutput: 'Output:',
     exampleText: '"Hello!"',
-    exampleResult: 'Ghost Witch Cauldron Skull Skull Ghost Ghost Skull Pumpkin Spider...',
+    exampleResult: 'Ghost Witch Cauldron Skull Skull Ghost Ghost Skull Pumpkin...',
     tryExampleBtn: 'Try Example 🎯',
     
     // Toast messages
@@ -94,7 +94,7 @@ const translations = {
     exampleInput: '输入：',
     exampleOutput: '输出：',
     exampleText: '"Hello!"',
-    exampleResult: 'Ghost Witch Cauldron Skull Skull Ghost Ghost Skull Pumpkin Spider...',
+    exampleResult: 'Ghost Witch Cauldron Skull Skull Ghost Ghost Skull Pumpkin...',
     tryExampleBtn: '试试例子 🎯',
     
     // Toast messages

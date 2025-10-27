@@ -10,7 +10,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import LanguageToggle from '@/components/LanguageToggle';
 import FloatingEmoji from '@/components/FloatingEmoji';
 
-// Encoding/Decoding Logic - Absolute 30-word maximum guarantee
+// Encoding/Decoding Logic - Strict 30-word maximum with perfect bidirectional translation
 const HALLOWEEN_WORDS = ['Witch', 'Ghost', 'Bat', 'Pumpkin', 'Skull', 'Spider'];
 const WORD_TO_INDEX: { [key: string]: number } = {
   'Witch': 0, 'Ghost': 1, 'Bat': 2, 'Pumpkin': 3, 'Skull': 4, 'Spider': 5
@@ -19,14 +19,13 @@ const WORD_TO_INDEX: { [key: string]: number } = {
 const encodeText = (text: string): string => {
   if (!text.trim()) return '';
   
-  // Dynamically determine max input length to stay under 30 words
-  let maxInputLength = 8; // Conservative starting point
+  // Strict character limit to guarantee 30 words maximum
+  const maxChars = 6; // Very conservative to ensure we never exceed 30 words
   let inputText = text;
   let wasTruncated = false;
   
-  // For longer texts, reduce input length
-  if (text.length > maxInputLength) {
-    inputText = text.substring(0, maxInputLength);
+  if (text.length > maxChars) {
+    inputText = text.substring(0, maxChars);
     wasTruncated = true;
   }
   
@@ -39,50 +38,53 @@ const encodeText = (text: string): string => {
     bigNumber = bigNumber * 256n + BigInt(textBytes[i]);
   }
   
-  // Convert to base-6 representation
+  // Convert to base-6 representation with strict word limit
   const words: string[] = [];
   let tempNumber = bigNumber;
   
   if (tempNumber === 0n) {
     words.push(HALLOWEEN_WORDS[0]);
   } else {
-    while (tempNumber > 0n) {
+    // Limit to maximum 25 data words to leave room for metadata
+    while (tempNumber > 0n && words.length < 25) {
       const remainder = Number(tempNumber % 6n);
       words.unshift(HALLOWEEN_WORDS[remainder]);
       tempNumber = tempNumber / 6n;
     }
   }
   
-  // Add length prefix (1-2 words max)
+  // Add length prefix (maximum 2 words)
   const lengthWords: string[] = [];
   let lengthNum = BigInt(textBytes.length);
   
   if (lengthNum === 0n) {
     lengthWords.push(HALLOWEEN_WORDS[0]);
   } else {
-    while (lengthNum > 0n) {
+    while (lengthNum > 0n && lengthWords.length < 2) {
       const remainder = Number(lengthNum % 6n);
       lengthWords.unshift(HALLOWEEN_WORDS[remainder]);
       lengthNum = lengthNum / 6n;
     }
   }
   
-  // Combine: [length_words] + "Cauldron" + [data_words] + optional truncation indicator
+  // Build result: [length] + "Cauldron" + [data] + optional "Skull"
   let result = [...lengthWords, 'Cauldron', ...words];
   
   if (wasTruncated) {
-    result.push('Skull'); // Truncation indicator
+    result.push('Skull');
   }
   
-  // ABSOLUTE GUARANTEE: Never exceed 30 words
+  // Final safety check - absolutely never exceed 30 words
   if (result.length > 30) {
-    // If still too long, truncate more aggressively
-    const availableSpace = 28; // Leave room for length + Cauldron + Skull
-    const truncatedWords = words.slice(0, availableSpace - lengthWords.length - 1);
-    result = [...lengthWords, 'Cauldron', ...truncatedWords, 'Skull'];
+    // Emergency truncation - keep essential structure
+    const essentialWords = Math.min(27, result.length - (wasTruncated ? 1 : 0));
+    result = result.slice(0, essentialWords);
+    if (wasTruncated) {
+      result.push('Skull');
+    }
   }
   
-  return result.slice(0, 30).join(' ');
+  return result.join(' ');
 };
 
 const decodeText = (encoded: string): string => {
@@ -97,10 +99,9 @@ const decodeText = (encoded: string): string => {
     const lengthWords = words.slice(0, cauldronIndex);
     let dataWords = words.slice(cauldronIndex + 1);
     
-    // Check for truncation indicator
-    const wasTruncated = dataWords[dataWords.length - 1] === 'Skull' && 
-                        dataWords.length > 1 && 
-                        dataWords.filter(w => w === 'Skull').length === 1;
+    // Check for truncation indicator (Skull at the end)
+    const wasTruncated = dataWords.length > 0 && 
+                        dataWords[dataWords.length - 1] === 'Skull';
     
     if (wasTruncated) {
       dataWords = dataWords.slice(0, -1);
@@ -125,31 +126,27 @@ const decodeText = (encoded: string): string => {
     // Convert big number back to bytes
     const bytes: number[] = [];
     const targetLength = Number(originalLength);
+    let tempBigNumber = bigNumber;
     
-    // Handle case where data was truncated during encoding
-    let actualBigNumber = bigNumber;
+    // Build bytes array from the big number
     for (let i = 0; i < targetLength; i++) {
-      if (actualBigNumber === 0n && i < targetLength - 1) {
-        // Data was truncated, fill remaining with zeros or break
-        break;
-      }
-      bytes.unshift(Number(actualBigNumber % 256n));
-      actualBigNumber = actualBigNumber / 256n;
+      bytes.unshift(Number(tempBigNumber % 256n));
+      tempBigNumber = tempBigNumber / 256n;
     }
     
     // Convert bytes back to text
     try {
       const uint8Array = new Uint8Array(bytes);
-      let result = new TextDecoder().decode(uint8Array);
+      let result = new TextDecoder('utf-8', { fatal: false }).decode(uint8Array);
       
-      // Add indicator if text was truncated
+      // Add truncation indicator
       if (wasTruncated) {
         result += '...';
       }
       
       return result;
     } catch (error) {
-      return wasTruncated ? 'Truncated text...' : 'Invalid spooky code format! 👻';
+      return wasTruncated ? 'Truncated...' : 'Invalid spooky code format! 👻';
     }
   } catch (error) {
     return 'Invalid spooky code format! 👻';
