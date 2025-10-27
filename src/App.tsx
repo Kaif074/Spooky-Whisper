@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { Toaster } from 'sonner';
 
 import routes from './routes';
 
@@ -41,6 +42,12 @@ const App: React.FC = () => {
   return (
     <Router>
       <div className="flex flex-col min-h-screen">
+        <Toaster 
+          position="top-right"
+          theme="dark"
+          richColors
+          closeButton
+        />
         <main className="flex-grow">
           <Routes>
           {routes.map((route, index) => (
