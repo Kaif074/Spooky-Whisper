@@ -2,15 +2,15 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 import { Copy, Sparkles, Ghost, Zap } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 
-// Encoding/Decoding Logic
+// 编码/解码逻辑 - 完全可逆的算法，支持所有Unicode字符
 const HALLOWEEN_WORDS = ['Witch', 'Ghost', 'Bat'];
 const SEPARATOR = 'Pumpkin';
+const CHAR_SEPARATOR = 'Cauldron'; // 字符分隔符
 
 const encodeText = (text: string): string => {
   if (!text.trim()) return '';
@@ -19,12 +19,15 @@ const encodeText = (text: string): string => {
     .split('')
     .map(char => {
       const code = char.charCodeAt(0);
-      const word1 = HALLOWEEN_WORDS[code % 3];
-      const word2 = HALLOWEEN_WORDS[Math.floor(code / 3) % 3];
-      const word3 = HALLOWEEN_WORDS[Math.floor(code / 9) % 3];
-      return `${word1} ${word2} ${word3}`;
+      // 使用三进制表示
+      const base3 = code.toString(3);
+      
+      return base3
+        .split('')
+        .map(digit => HALLOWEEN_WORDS[parseInt(digit)])
+        .join(' ');
     })
-    .join(` ${SEPARATOR} `);
+    .join(` ${CHAR_SEPARATOR} `);
   
   return encoded;
 };
@@ -33,23 +36,25 @@ const decodeText = (encoded: string): string => {
   if (!encoded.trim()) return '';
   
   try {
-    const segments = encoded.split(` ${SEPARATOR} `);
-    const decoded = segments
+    const charSegments = encoded.split(` ${CHAR_SEPARATOR} `);
+    const decoded = charSegments
       .map(segment => {
         const words = segment.trim().split(' ');
-        if (words.length !== 3) return '';
+        if (words.length === 0) return '';
         
         const indices = words.map(word => HALLOWEEN_WORDS.indexOf(word));
         if (indices.some(i => i === -1)) return '';
         
-        const code = indices[0] + indices[1] * 3 + indices[2] * 9;
+        // 将三进制数字转换回字符码
+        const base3String = indices.join('');
+        const code = parseInt(base3String, 3);
         return String.fromCharCode(code);
       })
       .join('');
     
     return decoded;
-  } catch {
-    return 'Invalid spooky code format! 👻';
+  } catch (error) {
+    return '无效的神秘代码格式！👻';
   }
 };
 
@@ -171,7 +176,7 @@ const SpookyWhisper: React.FC = () => {
 
   const handleProcess = () => {
     if (!inputText.trim()) {
-      toast.error('Please enter some text to transform! 🎃');
+      toast.error('请输入一些文本进行转换！🎃');
       return;
     }
 
@@ -184,7 +189,7 @@ const SpookyWhisper: React.FC = () => {
       setIsProcessing(false);
       
       toast.success(
-        isEncodeMode ? 'Text encoded into spooky whispers! 👻' : 'Spooky code decoded successfully! ✨',
+        isEncodeMode ? '文本已编码为神秘代码！👻' : '神秘代码解码成功！✨',
         {
           duration: 3000,
         }
@@ -194,26 +199,37 @@ const SpookyWhisper: React.FC = () => {
 
   const handleCopy = async () => {
     if (!outputText) {
-      toast.error('Nothing to copy! 🎃');
+      toast.error('没有内容可复制！🎃');
       return;
     }
 
     try {
       await navigator.clipboard.writeText(outputText);
       playSound('copy');
-      toast.success('Copied to clipboard! 🧙‍♀️', {
+      toast.success('已复制到剪贴板！🧙‍♀️', {
         duration: 2000,
       });
-    } catch {
-      toast.error('Failed to copy text 😱');
+    } catch (error) {
+      // 如果剪贴板API失败，尝试使用传统方法
+      try {
+        const textArea = document.createElement('textarea');
+        textArea.value = outputText;
+        textArea.style.position = 'fixed';
+        textArea.style.left = '-999999px';
+        textArea.style.top = '-999999px';
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textArea);
+        playSound('copy');
+        toast.success('已复制到剪贴板！🧙‍♀️', {
+          duration: 2000,
+        });
+      } catch (fallbackError) {
+        toast.error('复制失败，请手动选择文本复制 😱');
+      }
     }
-  };
-
-  const handleModeToggle = () => {
-    setIsEncodeMode(!isEncodeMode);
-    setInputText('');
-    setOutputText('');
-    playSound('click');
   };
 
   return (
@@ -283,24 +299,49 @@ const SpookyWhisper: React.FC = () => {
           <CardHeader className="text-center space-y-4">
             <CardTitle className="text-4xl font-bold text-orange-400 flex items-center justify-center gap-3">
               <Ghost className="w-10 h-10 animate-bounce" />
-              Spooky Whisper
+              神秘密语
               <Ghost className="w-10 h-10 animate-bounce" style={{ animationDelay: '0.5s' }} />
             </CardTitle>
             <p className="text-slate-300 text-lg">
-              Transform your messages into mysterious Halloween codes! 🎃✨
+              将您的消息转换为神秘的万圣节代码！🎃✨
             </p>
             
-            {/* Mode Toggle */}
+            {/* 模式选择按钮 */}
             <div className="flex items-center justify-center gap-4 p-4 bg-slate-700/50 rounded-lg border border-orange-500/20">
-              <Label htmlFor="mode-toggle" className="text-orange-300 font-medium">
-                {isEncodeMode ? '🔮 Encode Mode' : '🔓 Decode Mode'}
-              </Label>
-              <Switch
-                id="mode-toggle"
-                checked={isEncodeMode}
-                onCheckedChange={handleModeToggle}
-                className="data-[state=checked]:bg-orange-500"
-              />
+              <Button
+                onClick={() => {
+                  setIsEncodeMode(true);
+                  setInputText('');
+                  setOutputText('');
+                  playSound('click');
+                }}
+                variant={isEncodeMode ? "default" : "outline"}
+                className={cn(
+                  "px-6 py-2 transition-all duration-300",
+                  isEncodeMode 
+                    ? "bg-orange-500 hover:bg-orange-600 text-white" 
+                    : "border-orange-500 text-orange-400 hover:bg-orange-500 hover:text-white"
+                )}
+              >
+                🔮 编码模式
+              </Button>
+              <Button
+                onClick={() => {
+                  setIsEncodeMode(false);
+                  setInputText('');
+                  setOutputText('');
+                  playSound('click');
+                }}
+                variant={!isEncodeMode ? "default" : "outline"}
+                className={cn(
+                  "px-6 py-2 transition-all duration-300",
+                  !isEncodeMode 
+                    ? "bg-orange-500 hover:bg-orange-600 text-white" 
+                    : "border-orange-500 text-orange-400 hover:bg-orange-500 hover:text-white"
+                )}
+              >
+                🔓 解码模式
+              </Button>
             </div>
           </CardHeader>
 
@@ -309,7 +350,7 @@ const SpookyWhisper: React.FC = () => {
               {/* Input Section */}
               <div className="space-y-3">
                 <Label className="text-orange-300 font-medium text-lg">
-                  {isEncodeMode ? '📝 Your Message' : '🎭 Spooky Code'}
+                  {isEncodeMode ? '📝 您的消息' : '🎭 神秘代码'}
                 </Label>
                 <div className="relative">
                   <Textarea
@@ -319,8 +360,8 @@ const SpookyWhisper: React.FC = () => {
                     onBlur={() => setInputFocused(false)}
                     placeholder={
                       isEncodeMode
-                        ? 'Enter your secret message here...'
-                        : 'Paste your spooky code here...'
+                        ? '在此输入您的秘密消息...'
+                        : '在此粘贴您的神秘代码...'
                     }
                     className={cn(
                       "min-h-[200px] bg-slate-700/70 border-2 text-slate-100 placeholder:text-slate-400 resize-none transition-all duration-300",
@@ -340,7 +381,7 @@ const SpookyWhisper: React.FC = () => {
               {/* Output Section */}
               <div className="space-y-3">
                 <Label className="text-orange-300 font-medium text-lg">
-                  {isEncodeMode ? '🎭 Spooky Code' : '📝 Your Message'}
+                  {isEncodeMode ? '🎭 神秘代码' : '📝 您的消息'}
                 </Label>
                 <div className="relative">
                   <Textarea
@@ -350,8 +391,8 @@ const SpookyWhisper: React.FC = () => {
                     onBlur={() => setOutputFocused(false)}
                     placeholder={
                       isEncodeMode
-                        ? 'Your spooky code will appear here...'
-                        : 'Your decoded message will appear here...'
+                        ? '您的神秘代码将在此显示...'
+                        : '您的解码消息将在此显示...'
                     }
                     className={cn(
                       "min-h-[200px] bg-slate-700/70 border-2 text-slate-100 placeholder:text-slate-400 resize-none transition-all duration-300",
@@ -384,12 +425,12 @@ const SpookyWhisper: React.FC = () => {
                 {isProcessing ? (
                   <>
                     <Zap className="w-5 h-5 mr-2 animate-spin" />
-                    Casting Spell...
+                    施展魔法中...
                   </>
                 ) : (
                   <>
                     <Zap className="w-5 h-5 mr-2" />
-                    {isEncodeMode ? 'Encode Message' : 'Decode Whisper'}
+                    {isEncodeMode ? '编码消息' : '解码密语'}
                   </>
                 )}
               </Button>
@@ -401,30 +442,30 @@ const SpookyWhisper: React.FC = () => {
                 className="px-6 py-3 border-orange-500 text-orange-400 hover:bg-orange-500 hover:text-white transition-all duration-300 transform hover:scale-105"
               >
                 <Copy className="w-4 h-4 mr-2" />
-                Copy Result
+                复制结果
               </Button>
             </div>
 
             {/* Instructions */}
             <div className="mt-8 p-4 bg-slate-700/30 rounded-lg border border-orange-500/20">
-              <h3 className="text-orange-300 font-medium mb-2">🎃 How it works:</h3>
+              <h3 className="text-orange-300 font-medium mb-2">🎃 工作原理：</h3>
               <ul className="text-slate-300 text-sm space-y-1">
-                <li>• <strong>Encode:</strong> Transform your text into spooky Halloween word combinations</li>
-                <li>• <strong>Decode:</strong> Convert spooky codes back to readable text</li>
-                <li>• Uses magical combinations of: Witch, Ghost, Bat (separated by Pumpkin)</li>
-                <li>• Supports both English and Chinese characters! 🌟</li>
+                <li>• <strong>编码：</strong> 将您的文本转换为神秘的万圣节单词组合</li>
+                <li>• <strong>解码：</strong> 将神秘代码转换回可读文本</li>
+                <li>• 使用魔法组合：Witch（女巫）、Ghost（幽灵）、Bat（蝙蝠），用 Cauldron（大锅）分隔字符</li>
+                <li>• 完全可逆算法，支持中英文及所有Unicode字符！🌟</li>
               </ul>
               
               {/* Example Section */}
               <div className="mt-4 p-3 bg-slate-600/30 rounded border border-orange-500/10">
-                <h4 className="text-orange-200 font-medium mb-2">✨ Try this example:</h4>
+                <h4 className="text-orange-200 font-medium mb-2">✨ 试试这个例子：</h4>
                 <div className="text-xs text-slate-400 space-y-1">
-                  <div><strong>Input:</strong> "Hello"</div>
-                  <div><strong>Output:</strong> "Bat Ghost Witch Pumpkin Ghost Witch Ghost Pumpkin Bat Bat Bat Pumpkin Bat Bat Bat Pumpkin Ghost Ghost Ghost"</div>
+                  <div><strong>输入：</strong> "你好"</div>
+                  <div><strong>输出：</strong> 神秘的万圣节代码</div>
                 </div>
                 <Button
                   onClick={() => {
-                    setInputText('Hello');
+                    setInputText('你好');
                     setIsEncodeMode(true);
                     playSound('click');
                   }}
@@ -432,7 +473,7 @@ const SpookyWhisper: React.FC = () => {
                   size="sm"
                   className="mt-2 text-orange-300 hover:text-orange-200 hover:bg-orange-500/10"
                 >
-                  Try Example 🎯
+                  试试例子 🎯
                 </Button>
               </div>
             </div>
