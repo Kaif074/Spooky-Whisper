@@ -38,7 +38,7 @@ const translations = {
     howItWorks: '🎃 How it works:',
     encodeDesc: 'Transform your text into spooky Halloween word combinations',
     decodeDesc: 'Convert spooky codes back to readable text',
-    magicCombination: 'Uses magical combinations of: Witch, Ghost, Bat (separated by Cauldron)',
+    magicCombination: 'Uses magical combinations of: Witch, Ghost, Bat, Pumpkin, Skull, Spider (separated by Cauldron)',
     fullSupport: 'Fully reversible algorithm, supports English, Chinese and all Unicode characters! 🌟',
     
     // Example
@@ -86,7 +86,7 @@ const translations = {
     howItWorks: '🎃 工作原理：',
     encodeDesc: '将您的文本转换为神秘的万圣节单词组合',
     decodeDesc: '将神秘代码转换回可读文本',
-    magicCombination: '使用魔法组合：Witch（女巫）、Ghost（幽灵）、Bat（蝙蝠），用 Cauldron（大锅）分隔字符',
+    magicCombination: '使用魔法组合：Witch（女巫）、Ghost（幽灵）、Bat（蝙蝠）、Pumpkin（南瓜）、Skull（骷髅）、Spider（蜘蛛），用 Cauldron（大锅）分隔',
     fullSupport: '完全可逆算法，支持中英文及所有Unicode字符！🌟',
     
     // Example

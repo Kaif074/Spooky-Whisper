@@ -10,54 +10,97 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import LanguageToggle from '@/components/LanguageToggle';
 import FloatingEmoji from '@/components/FloatingEmoji';
 
-// 编码/解码逻辑 - 完全可逆的算法，支持所有Unicode字符
-const HALLOWEEN_WORDS = ['Witch', 'Ghost', 'Bat'];
-const SEPARATOR = 'Pumpkin';
-const CHAR_SEPARATOR = 'Cauldron'; // 字符分隔符
+// Encoding/Decoding Logic - Optimized for shorter codes with proper base-6 encoding
+const HALLOWEEN_WORDS = ['Witch', 'Ghost', 'Bat', 'Pumpkin', 'Skull', 'Spider'];
+const WORD_TO_INDEX: { [key: string]: number } = {
+  'Witch': 0, 'Ghost': 1, 'Bat': 2, 'Pumpkin': 3, 'Skull': 4, 'Spider': 5
+};
 
 const encodeText = (text: string): string => {
   if (!text.trim()) return '';
   
-  const encoded = text
-    .split('')
-    .map(char => {
-      const code = char.charCodeAt(0);
-      // 使用三进制表示
-      const base3 = code.toString(3);
-      
-      return base3
-        .split('')
-        .map(digit => HALLOWEEN_WORDS[parseInt(digit)])
-        .join(' ');
-    })
-    .join(` ${CHAR_SEPARATOR} `);
+  const result: string[] = [];
   
-  return encoded;
+  for (let i = 0; i < text.length; i++) {
+    const code = text.charCodeAt(i);
+    
+    // Convert character code to base-6 representation
+    const digits: number[] = [];
+    let temp = code;
+    
+    // Convert to base-6
+    if (temp === 0) {
+      digits.push(0);
+    } else {
+      while (temp > 0) {
+        digits.unshift(temp % 6);
+        temp = Math.floor(temp / 6);
+      }
+    }
+    
+    // Add length prefix for proper decoding (1 word for length)
+    const lengthWord = HALLOWEEN_WORDS[Math.min(digits.length, 5)];
+    result.push(lengthWord);
+    
+    // Add the base-6 digits as Halloween words
+    for (const digit of digits) {
+      result.push(HALLOWEEN_WORDS[digit]);
+    }
+    
+    // Add separator between characters (except for last character)
+    if (i < text.length - 1) {
+      result.push('Cauldron');
+    }
+  }
+  
+  return result.join(' ');
 };
 
 const decodeText = (encoded: string): string => {
   if (!encoded.trim()) return '';
   
   try {
-    const charSegments = encoded.split(` ${CHAR_SEPARATOR} `);
-    const decoded = charSegments
-      .map(segment => {
-        const words = segment.trim().split(' ');
-        if (words.length === 0) return '';
-        
-        const indices = words.map(word => HALLOWEEN_WORDS.indexOf(word));
-        if (indices.some(i => i === -1)) return '';
-        
-        // 将三进制数字转换回字符码
-        const base3String = indices.join('');
-        const code = parseInt(base3String, 3);
-        return String.fromCharCode(code);
-      })
-      .join('');
+    const words = encoded.trim().split(' ');
+    const characters = [];
+    let i = 0;
     
-    return decoded;
+    while (i < words.length) {
+      // Get length of this character's encoding
+      const lengthIdx = WORD_TO_INDEX[words[i]];
+      if (lengthIdx === undefined) return 'Invalid spooky code format! 👻';
+      
+      const digitCount = lengthIdx === 0 ? 1 : lengthIdx; // Handle special case for 0
+      i++; // Move past length word
+      
+      // Get the base-6 digits
+      const digits: number[] = [];
+      for (let j = 0; j < digitCount && i < words.length; j++) {
+        if (words[i] === 'Cauldron') break; // Hit separator
+        
+        const digitIdx = WORD_TO_INDEX[words[i]];
+        if (digitIdx === undefined) return 'Invalid spooky code format! 👻';
+        
+        digits.push(digitIdx);
+        i++;
+      }
+      
+      // Convert base-6 digits back to character code
+      let code = 0;
+      for (const digit of digits) {
+        code = code * 6 + digit;
+      }
+      
+      characters.push(String.fromCharCode(code));
+      
+      // Skip separator if present
+      if (i < words.length && words[i] === 'Cauldron') {
+        i++;
+      }
+    }
+    
+    return characters.join('');
   } catch (error) {
-    return '无效的神秘代码格式！👻';
+    return 'Invalid spooky code format! 👻';
   }
 };
 
