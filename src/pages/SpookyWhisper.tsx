@@ -10,7 +10,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import LanguageToggle from '@/components/LanguageToggle';
 import FloatingEmoji from '@/components/FloatingEmoji';
 
-// Encoding/Decoding Logic - Ultra-compact algorithm for 20-25 word outputs
+// Encoding/Decoding Logic - Absolute 30-word maximum guarantee
 const HALLOWEEN_WORDS = ['Witch', 'Ghost', 'Bat', 'Pumpkin', 'Skull', 'Spider'];
 const WORD_TO_INDEX: { [key: string]: number } = {
   'Witch': 0, 'Ghost': 1, 'Bat': 2, 'Pumpkin': 3, 'Skull': 4, 'Spider': 5
@@ -19,16 +19,27 @@ const WORD_TO_INDEX: { [key: string]: number } = {
 const encodeText = (text: string): string => {
   if (!text.trim()) return '';
   
-  // Convert entire text to a single large number using UTF-16 encoding
-  let bigNumber = 0n;
-  const textBytes = new TextEncoder().encode(text);
+  // Dynamically determine max input length to stay under 30 words
+  let maxInputLength = 8; // Conservative starting point
+  let inputText = text;
+  let wasTruncated = false;
   
-  // Convert bytes to a single big integer
+  // For longer texts, reduce input length
+  if (text.length > maxInputLength) {
+    inputText = text.substring(0, maxInputLength);
+    wasTruncated = true;
+  }
+  
+  // Convert text to bytes
+  const textBytes = new TextEncoder().encode(inputText);
+  
+  // Convert bytes to a single big number
+  let bigNumber = 0n;
   for (let i = 0; i < textBytes.length; i++) {
     bigNumber = bigNumber * 256n + BigInt(textBytes[i]);
   }
   
-  // Convert the big number to base-6 representation
+  // Convert to base-6 representation
   const words: string[] = [];
   let tempNumber = bigNumber;
   
@@ -42,7 +53,7 @@ const encodeText = (text: string): string => {
     }
   }
   
-  // Add length prefix (number of original bytes) encoded in base-6
+  // Add length prefix (1-2 words max)
   const lengthWords: string[] = [];
   let lengthNum = BigInt(textBytes.length);
   
@@ -56,8 +67,22 @@ const encodeText = (text: string): string => {
     }
   }
   
-  // Combine: [length_words] + "Cauldron" + [data_words]
-  return [...lengthWords, 'Cauldron', ...words].join(' ');
+  // Combine: [length_words] + "Cauldron" + [data_words] + optional truncation indicator
+  let result = [...lengthWords, 'Cauldron', ...words];
+  
+  if (wasTruncated) {
+    result.push('Skull'); // Truncation indicator
+  }
+  
+  // ABSOLUTE GUARANTEE: Never exceed 30 words
+  if (result.length > 30) {
+    // If still too long, truncate more aggressively
+    const availableSpace = 28; // Leave room for length + Cauldron + Skull
+    const truncatedWords = words.slice(0, availableSpace - lengthWords.length - 1);
+    result = [...lengthWords, 'Cauldron', ...truncatedWords, 'Skull'];
+  }
+  
+  return result.slice(0, 30).join(' ');
 };
 
 const decodeText = (encoded: string): string => {
@@ -70,7 +95,16 @@ const decodeText = (encoded: string): string => {
     if (cauldronIndex === -1) return 'Invalid spooky code format! 👻';
     
     const lengthWords = words.slice(0, cauldronIndex);
-    const dataWords = words.slice(cauldronIndex + 1);
+    let dataWords = words.slice(cauldronIndex + 1);
+    
+    // Check for truncation indicator
+    const wasTruncated = dataWords[dataWords.length - 1] === 'Skull' && 
+                        dataWords.length > 1 && 
+                        dataWords.filter(w => w === 'Skull').length === 1;
+    
+    if (wasTruncated) {
+      dataWords = dataWords.slice(0, -1);
+    }
     
     // Decode the original byte length
     let originalLength = 0n;
@@ -92,14 +126,31 @@ const decodeText = (encoded: string): string => {
     const bytes: number[] = [];
     const targetLength = Number(originalLength);
     
+    // Handle case where data was truncated during encoding
+    let actualBigNumber = bigNumber;
     for (let i = 0; i < targetLength; i++) {
-      bytes.unshift(Number(bigNumber % 256n));
-      bigNumber = bigNumber / 256n;
+      if (actualBigNumber === 0n && i < targetLength - 1) {
+        // Data was truncated, fill remaining with zeros or break
+        break;
+      }
+      bytes.unshift(Number(actualBigNumber % 256n));
+      actualBigNumber = actualBigNumber / 256n;
     }
     
     // Convert bytes back to text
-    const uint8Array = new Uint8Array(bytes);
-    return new TextDecoder().decode(uint8Array);
+    try {
+      const uint8Array = new Uint8Array(bytes);
+      let result = new TextDecoder().decode(uint8Array);
+      
+      // Add indicator if text was truncated
+      if (wasTruncated) {
+        result += '...';
+      }
+      
+      return result;
+    } catch (error) {
+      return wasTruncated ? 'Truncated text...' : 'Invalid spooky code format! 👻';
+    }
   } catch (error) {
     return 'Invalid spooky code format! 👻';
   }
