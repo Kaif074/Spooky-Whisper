@@ -179,10 +179,15 @@ const decodeText = (encoded: string): string => {
     const targetLength = Number(originalLength);
     let tempBigNumber = bigNumber;
     
-    // Extract bytes from big number
+    // Extract bytes from big number - handle leading zeros properly
     for (let i = 0; i < targetLength; i++) {
-      bytes.unshift(Number(tempBigNumber % 256n));
-      tempBigNumber = tempBigNumber / 256n;
+      if (tempBigNumber === 0n) {
+        // Pad with leading zeros if big number is exhausted
+        bytes.unshift(0);
+      } else {
+        bytes.unshift(Number(tempBigNumber % 256n));
+        tempBigNumber = tempBigNumber / 256n;
+      }
     }
     
     // Convert bytes back to text
