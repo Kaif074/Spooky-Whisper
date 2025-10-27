@@ -10,7 +10,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import LanguageToggle from '@/components/LanguageToggle';
 import FloatingEmoji from '@/components/FloatingEmoji';
 
-// Encoding/Decoding Logic - Optimized for shorter codes with proper base-6 encoding
+// Encoding/Decoding Logic - Ultra-compact algorithm for 20-25 word outputs
 const HALLOWEEN_WORDS = ['Witch', 'Ghost', 'Bat', 'Pumpkin', 'Skull', 'Spider'];
 const WORD_TO_INDEX: { [key: string]: number } = {
   'Witch': 0, 'Ghost': 1, 'Bat': 2, 'Pumpkin': 3, 'Skull': 4, 'Spider': 5
@@ -19,41 +19,45 @@ const WORD_TO_INDEX: { [key: string]: number } = {
 const encodeText = (text: string): string => {
   if (!text.trim()) return '';
   
-  const result: string[] = [];
+  // Convert entire text to a single large number using UTF-16 encoding
+  let bigNumber = 0n;
+  const textBytes = new TextEncoder().encode(text);
   
-  for (let i = 0; i < text.length; i++) {
-    const code = text.charCodeAt(i);
-    
-    // Convert character code to base-6 representation
-    const digits: number[] = [];
-    let temp = code;
-    
-    // Convert to base-6
-    if (temp === 0) {
-      digits.push(0);
-    } else {
-      while (temp > 0) {
-        digits.unshift(temp % 6);
-        temp = Math.floor(temp / 6);
-      }
-    }
-    
-    // Add length prefix for proper decoding (1 word for length)
-    const lengthWord = HALLOWEEN_WORDS[Math.min(digits.length, 5)];
-    result.push(lengthWord);
-    
-    // Add the base-6 digits as Halloween words
-    for (const digit of digits) {
-      result.push(HALLOWEEN_WORDS[digit]);
-    }
-    
-    // Add separator between characters (except for last character)
-    if (i < text.length - 1) {
-      result.push('Cauldron');
+  // Convert bytes to a single big integer
+  for (let i = 0; i < textBytes.length; i++) {
+    bigNumber = bigNumber * 256n + BigInt(textBytes[i]);
+  }
+  
+  // Convert the big number to base-6 representation
+  const words: string[] = [];
+  let tempNumber = bigNumber;
+  
+  if (tempNumber === 0n) {
+    words.push(HALLOWEEN_WORDS[0]);
+  } else {
+    while (tempNumber > 0n) {
+      const remainder = Number(tempNumber % 6n);
+      words.unshift(HALLOWEEN_WORDS[remainder]);
+      tempNumber = tempNumber / 6n;
     }
   }
   
-  return result.join(' ');
+  // Add length prefix (number of original bytes) encoded in base-6
+  const lengthWords: string[] = [];
+  let lengthNum = BigInt(textBytes.length);
+  
+  if (lengthNum === 0n) {
+    lengthWords.push(HALLOWEEN_WORDS[0]);
+  } else {
+    while (lengthNum > 0n) {
+      const remainder = Number(lengthNum % 6n);
+      lengthWords.unshift(HALLOWEEN_WORDS[remainder]);
+      lengthNum = lengthNum / 6n;
+    }
+  }
+  
+  // Combine: [length_words] + "Cauldron" + [data_words]
+  return [...lengthWords, 'Cauldron', ...words].join(' ');
 };
 
 const decodeText = (encoded: string): string => {
@@ -61,44 +65,41 @@ const decodeText = (encoded: string): string => {
   
   try {
     const words = encoded.trim().split(' ');
-    const characters = [];
-    let i = 0;
+    const cauldronIndex = words.indexOf('Cauldron');
     
-    while (i < words.length) {
-      // Get length of this character's encoding
-      const lengthIdx = WORD_TO_INDEX[words[i]];
-      if (lengthIdx === undefined) return 'Invalid spooky code format! 👻';
-      
-      const digitCount = lengthIdx === 0 ? 1 : lengthIdx; // Handle special case for 0
-      i++; // Move past length word
-      
-      // Get the base-6 digits
-      const digits: number[] = [];
-      for (let j = 0; j < digitCount && i < words.length; j++) {
-        if (words[i] === 'Cauldron') break; // Hit separator
-        
-        const digitIdx = WORD_TO_INDEX[words[i]];
-        if (digitIdx === undefined) return 'Invalid spooky code format! 👻';
-        
-        digits.push(digitIdx);
-        i++;
-      }
-      
-      // Convert base-6 digits back to character code
-      let code = 0;
-      for (const digit of digits) {
-        code = code * 6 + digit;
-      }
-      
-      characters.push(String.fromCharCode(code));
-      
-      // Skip separator if present
-      if (i < words.length && words[i] === 'Cauldron') {
-        i++;
-      }
+    if (cauldronIndex === -1) return 'Invalid spooky code format! 👻';
+    
+    const lengthWords = words.slice(0, cauldronIndex);
+    const dataWords = words.slice(cauldronIndex + 1);
+    
+    // Decode the original byte length
+    let originalLength = 0n;
+    for (const word of lengthWords) {
+      const index = WORD_TO_INDEX[word];
+      if (index === undefined) return 'Invalid spooky code format! 👻';
+      originalLength = originalLength * 6n + BigInt(index);
     }
     
-    return characters.join('');
+    // Decode the data back to big number
+    let bigNumber = 0n;
+    for (const word of dataWords) {
+      const index = WORD_TO_INDEX[word];
+      if (index === undefined) return 'Invalid spooky code format! 👻';
+      bigNumber = bigNumber * 6n + BigInt(index);
+    }
+    
+    // Convert big number back to bytes
+    const bytes: number[] = [];
+    const targetLength = Number(originalLength);
+    
+    for (let i = 0; i < targetLength; i++) {
+      bytes.unshift(Number(bigNumber % 256n));
+      bigNumber = bigNumber / 256n;
+    }
+    
+    // Convert bytes back to text
+    const uint8Array = new Uint8Array(bytes);
+    return new TextDecoder().decode(uint8Array);
   } catch (error) {
     return 'Invalid spooky code format! 👻';
   }

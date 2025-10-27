@@ -45,8 +45,8 @@ const translations = {
     tryExample: '✨ Try this example:',
     exampleInput: 'Input:',
     exampleOutput: 'Output:',
-    exampleText: '"Hello"',
-    exampleResult: 'Mysterious Halloween code',
+    exampleText: '"Hello!"',
+    exampleResult: 'Ghost Witch Cauldron Skull Skull Ghost Ghost Skull Pumpkin Spider...',
     tryExampleBtn: 'Try Example 🎯',
     
     // Toast messages
@@ -93,8 +93,8 @@ const translations = {
     tryExample: '✨ 试试这个例子：',
     exampleInput: '输入：',
     exampleOutput: '输出：',
-    exampleText: '"你好"',
-    exampleResult: '神秘的万圣节代码',
+    exampleText: '"Hello!"',
+    exampleResult: 'Ghost Witch Cauldron Skull Skull Ghost Ghost Skull Pumpkin Spider...',
     tryExampleBtn: '试试例子 🎯',
     
     // Toast messages
