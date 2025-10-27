@@ -111,28 +111,64 @@ All colors MUST be HSL.
 /* Custom Halloween animations and styles */
 @layer utilities {
   .animate-float {
-    animation: float 3s ease-in-out infinite;
+    animation: float 6s ease-in-out infinite;
   }
   
   .animate-glow {
-    animation: glow 2s ease-in-out infinite alternate;
+    animation: glow 3s ease-in-out infinite;
+  }
+  
+  .animate-sparkle {
+    animation: sparkle 4s ease-in-out infinite;
+  }
+  
+  .animate-wiggle {
+    animation: wiggle 1s ease-in-out infinite;
   }
 }
 
 @keyframes float {
   0%, 100% {
-    transform: translateY(0px);
+    transform: translateY(0px) rotate(0deg);
+  }
+  25% {
+    transform: translateY(-10px) rotate(2deg);
   }
   50% {
-    transform: translateY(-10px);
+    transform: translateY(-5px) rotate(-1deg);
+  }
+  75% {
+    transform: translateY(-15px) rotate(1deg);
   }
 }
 
 @keyframes glow {
-  from {
-    box-shadow: 0 0 5px #ff8c42, 0 0 10px #ff8c42, 0 0 15px #ff8c42;
+  0%, 100% {
+    box-shadow: 0 0 20px rgba(255, 140, 66, 0.3);
   }
-  to {
-    box-shadow: 0 0 10px #ff8c42, 0 0 20px #ff8c42, 0 0 30px #ff8c42;
+  50% {
+    box-shadow: 0 0 30px rgba(255, 140, 66, 0.5);
+  }
+}
+
+@keyframes sparkle {
+  0%, 100% {
+    opacity: 0.7;
+    transform: scale(1);
+    filter: brightness(1) drop-shadow(0 0 8px rgba(255, 140, 66, 0.3));
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.1);
+    filter: brightness(1.2) drop-shadow(0 0 12px rgba(255, 140, 66, 0.6));
+  }
+}
+
+@keyframes wiggle {
+  0%, 100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
   }
 }
