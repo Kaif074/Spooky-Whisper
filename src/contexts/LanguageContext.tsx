@@ -36,9 +36,9 @@ const translations = {
     
     // Instructions
     howItWorks: '🎃 How it works:',
-    encodeDesc: 'Transform your text into spooky Halloween word combinations',
-    decodeDesc: 'Convert spooky codes back to readable text',
-    magicCombination: 'Uses magical combinations of: Witch, Ghost, Bat, Pumpkin, Skull, Spider (separated by Cauldron)',
+    encodeDesc: 'Transform your text into spooky Halloween emoji combinations',
+    decodeDesc: 'Convert spooky emoji codes back to readable text',
+    magicCombination: 'Uses magical combinations of: 😈👻🎃🦇☠️🧙‍♀️🔮🩸🦴🕸️🪦🪄 (separated by 🔥)',
     fullSupport: 'Fully reversible algorithm, supports English, Chinese and all Unicode characters! 🌟',
     
     // Example
@@ -46,7 +46,7 @@ const translations = {
     exampleInput: 'Input:',
     exampleOutput: 'Output:',
     exampleText: '"Hello!"',
-    exampleResult: 'Ghost Witch Cauldron Skull Skull Ghost Ghost Skull Pumpkin...',
+    exampleResult: '🔮🔥🦴🪄👻🩸👻🎃☠️🪄🔮😈🕸️👻🧙‍♀️',
     tryExampleBtn: 'Try Example 🎯',
     
     // Toast messages
@@ -84,9 +84,9 @@ const translations = {
     
     // Instructions
     howItWorks: '🎃 工作原理：',
-    encodeDesc: '将您的文本转换为神秘的万圣节单词组合',
-    decodeDesc: '将神秘代码转换回可读文本',
-    magicCombination: '使用魔法组合：Witch（女巫）、Ghost（幽灵）、Bat（蝙蝠）、Pumpkin（南瓜）、Skull（骷髅）、Spider（蜘蛛），用 Cauldron（大锅）分隔',
+    encodeDesc: '将您的文本转换为神秘的万圣节表情符号组合',
+    decodeDesc: '将神秘表情符号代码转换回可读文本',
+    magicCombination: '使用魔法组合：😈👻🎃🦇☠️🧙‍♀️🔮🩸🦴🕸️🪦🪄（用🔥分隔）',
     fullSupport: '完全可逆算法，支持中英文及所有Unicode字符！🌟',
     
     // Example
@@ -94,13 +94,13 @@ const translations = {
     exampleInput: '输入：',
     exampleOutput: '输出：',
     exampleText: '"Hello!"',
-    exampleResult: 'Ghost Witch Cauldron Skull Skull Ghost Ghost Skull Pumpkin...',
+    exampleResult: '🔮🔥🦴🪄👻🩸👻🎃☠️🪄🔮😈🕸️👻🧙‍♀️',
     tryExampleBtn: '试试例子 🎯',
     
     // Toast messages
     copySuccess: '成功复制到剪贴板！🎉',
     copyError: '复制失败，请手动选择文本复制 😱',
-    invalidCode: '无效的神秘代码格式！👻',
+    invalidCode: '无效的恐怖密码格式！👻',
     
     // Language toggle
     language: '语言'

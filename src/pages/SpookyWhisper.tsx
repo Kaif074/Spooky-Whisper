@@ -10,52 +10,51 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import LanguageToggle from '@/components/LanguageToggle';
 import FloatingEmoji from '@/components/FloatingEmoji';
 
-// Encoding/Decoding Logic - Perfect bidirectional translation with strict 30-word limit
-const HALLOWEEN_WORDS = ['Witch', 'Ghost', 'Bat', 'Pumpkin', 'Skull', 'Spider'];
-const WORD_TO_INDEX: { [key: string]: number } = {
-  'Witch': 0, 'Ghost': 1, 'Bat': 2, 'Pumpkin': 3, 'Skull': 4, 'Spider': 5
+// Encoding/Decoding Logic - Perfect bidirectional translation with emoji encoding
+const HALLOWEEN_EMOJIS = ['😈', '👻', '🎃', '🦇', '☠️', '🧙‍♀️', '🔮', '🩸', '🦴', '🕸️', '🪦', '🪄'];
+const EMOJI_TO_INDEX: { [key: string]: number } = {
+  '😈': 0, '👻': 1, '🎃': 2, '🦇': 3, '☠️': 4, '🧙‍♀️': 5, 
+  '🔮': 6, '🩸': 7, '🦴': 8, '🕸️': 9, '🪦': 10, '🪄': 11
 };
 
 const encodeText = (text: string): string => {
   if (!text.trim()) return '';
   
-  // Calculate maximum input length that can fit in 30 words
-  // Format: [length_prefix] + "Cauldron" + [data_words] + optional "Skull"
-  // Reserve 3 words for metadata: length(1-2) + Cauldron(1) + optional Skull(1)
-  const maxDataWords = 27; // Conservative limit for data
+  // Calculate maximum input length that can fit in reasonable emoji count
+  // Using base-12 system with 12 emojis, more efficient than base-6
+  const maxDataEmojis = 15; // Conservative limit for data emojis
   
   // Convert text to UTF-8 bytes
   const textBytes = new TextEncoder().encode(text);
   
-  // Calculate how many characters we can encode within word limit
+  // Calculate how many characters we can encode within emoji limit
   let maxBytes = textBytes.length;
-  let estimatedWords = 0;
+  let estimatedEmojis = 0;
   
-  // Estimate words needed for current byte length
+  // Iteratively find maximum bytes that fit within emoji limit
   do {
-    // Convert bytes to big number and estimate base-6 words needed
+    // Convert bytes to big number for base-12 conversion
     let tempBigNum = 0n;
     for (let i = 0; i < maxBytes; i++) {
       tempBigNum = tempBigNum * 256n + BigInt(textBytes[i]);
     }
     
-    // Count words needed for this big number
-    estimatedWords = 0;
+    // Calculate required emojis for this big number
+    estimatedEmojis = 0;
     if (tempBigNum === 0n) {
-      estimatedWords = 1;
+      estimatedEmojis = 1;
     } else {
       let temp = tempBigNum;
       while (temp > 0n) {
-        estimatedWords++;
-        temp = temp / 6n;
+        estimatedEmojis++;
+        temp = temp / 12n; // Base-12 system
       }
     }
     
-    // If too many words, reduce byte count
-    if (estimatedWords > maxDataWords) {
+    if (estimatedEmojis > maxDataEmojis) {
       maxBytes--;
     }
-  } while (estimatedWords > maxDataWords && maxBytes > 0);
+  } while (estimatedEmojis > maxDataEmojis && maxBytes > 0);
   
   // Truncate input if necessary, ensuring UTF-8 character boundaries
   let inputBytes = textBytes.slice(0, maxBytes);
@@ -87,91 +86,112 @@ const encodeText = (text: string): string => {
     bigNumber = bigNumber * 256n + BigInt(inputBytes[i]);
   }
   
-  // Convert to base-6 words
-  const dataWords: string[] = [];
+  // Convert big number to base-12 emojis
+  const dataEmojis: string[] = [];
   if (bigNumber === 0n) {
-    dataWords.push(HALLOWEEN_WORDS[0]);
+    dataEmojis.push(HALLOWEEN_EMOJIS[0]);
   } else {
     let temp = bigNumber;
     while (temp > 0n) {
-      const remainder = Number(temp % 6n);
-      dataWords.unshift(HALLOWEEN_WORDS[remainder]);
-      temp = temp / 6n;
+      const remainder = Number(temp % 12n);
+      dataEmojis.unshift(HALLOWEEN_EMOJIS[remainder]);
+      temp = temp / 12n;
     }
   }
   
-  // Encode length as base-6
-  const lengthWords: string[] = [];
+  // Encode original byte length in base-12
+  const lengthEmojis: string[] = [];
   let lengthNum = BigInt(inputBytes.length);
   if (lengthNum === 0n) {
-    lengthWords.push(HALLOWEEN_WORDS[0]);
+    lengthEmojis.push(HALLOWEEN_EMOJIS[0]);
   } else {
     while (lengthNum > 0n) {
-      const remainder = Number(lengthNum % 6n);
-      lengthWords.unshift(HALLOWEEN_WORDS[remainder]);
-      lengthNum = lengthNum / 6n;
+      const remainder = Number(lengthNum % 12n);
+      lengthEmojis.unshift(HALLOWEEN_EMOJIS[remainder]);
+      lengthNum = lengthNum / 12n;
     }
   }
   
-  // Build final result
-  let result = [...lengthWords, 'Cauldron', ...dataWords];
+  // Build result: [length_emojis] + separator + [data_emojis] + optional truncation indicator
+  let result = [...lengthEmojis, '🔥', ...dataEmojis]; // 🔥 as separator
   
   if (wasTruncated) {
-    result.push('Skull');
+    result.push('💀'); // 💀 as truncation indicator
   }
   
-  // Final safety check - never exceed 30 words
-  if (result.length > 30) {
-    // Emergency truncation while preserving structure
-    const availableSpace = wasTruncated ? 29 : 30;
-    const metadataSize = lengthWords.length + 1; // length + Cauldron
-    const maxDataSize = availableSpace - metadataSize - (wasTruncated ? 1 : 0);
+  return result.join('');
+};
+
+// Helper function to split string into individual emojis/characters properly
+const splitEmojis = (str: string): string[] => {
+  const result: string[] = [];
+  let i = 0;
+  
+  while (i < str.length) {
+    // Check for known Halloween emojis first
+    let found = false;
+    for (const emoji of HALLOWEEN_EMOJIS) {
+      if (str.substring(i, i + emoji.length) === emoji) {
+        result.push(emoji);
+        i += emoji.length;
+        found = true;
+        break;
+      }
+    }
     
-    const truncatedData = dataWords.slice(0, maxDataSize);
-    result = [...lengthWords, 'Cauldron', ...truncatedData];
-    
-    if (wasTruncated) {
-      result.push('Skull');
+    // Check for separator and truncation emojis
+    if (!found) {
+      if (str.substring(i, i + 2) === '🔥') {
+        result.push('🔥');
+        i += 2;
+      } else if (str.substring(i, i + 2) === '💀') {
+        result.push('💀');
+        i += 2;
+      } else {
+        // Skip unknown character
+        i++;
+      }
     }
   }
   
-  return result.join(' ');
+  return result;
 };
 
 const decodeText = (encoded: string): string => {
   if (!encoded.trim()) return '';
   
   try {
-    const words = encoded.trim().split(' ');
-    const cauldronIndex = words.indexOf('Cauldron');
+    // Split emojis properly
+    const emojis = splitEmojis(encoded.trim());
+    const separatorIndex = emojis.indexOf('🔥');
     
-    if (cauldronIndex === -1) return 'Invalid spooky code format! 👻';
+    if (separatorIndex === -1) return '无效的恐怖密码格式！👻';
     
-    const lengthWords = words.slice(0, cauldronIndex);
-    let dataWords = words.slice(cauldronIndex + 1);
+    const lengthEmojis = emojis.slice(0, separatorIndex);
+    let dataEmojis = emojis.slice(separatorIndex + 1);
     
     // Check for truncation indicator
-    const wasTruncated = dataWords.length > 0 && 
-                        dataWords[dataWords.length - 1] === 'Skull';
+    const wasTruncated = dataEmojis.length > 0 && 
+                        dataEmojis[dataEmojis.length - 1] === '💀';
     
     if (wasTruncated) {
-      dataWords = dataWords.slice(0, -1);
+      dataEmojis = dataEmojis.slice(0, -1);
     }
     
-    // Decode original byte length
+    // Decode original byte length from base-12
     let originalLength = 0n;
-    for (const word of lengthWords) {
-      const index = WORD_TO_INDEX[word];
-      if (index === undefined) return 'Invalid spooky code format! 👻';
-      originalLength = originalLength * 6n + BigInt(index);
+    for (const emoji of lengthEmojis) {
+      const index = EMOJI_TO_INDEX[emoji];
+      if (index === undefined) return '无效的恐怖密码格式！👻';
+      originalLength = originalLength * 12n + BigInt(index);
     }
     
-    // Decode data back to big number
+    // Decode data back to big number from base-12
     let bigNumber = 0n;
-    for (const word of dataWords) {
-      const index = WORD_TO_INDEX[word];
-      if (index === undefined) return 'Invalid spooky code format! 👻';
-      bigNumber = bigNumber * 6n + BigInt(index);
+    for (const emoji of dataEmojis) {
+      const index = EMOJI_TO_INDEX[emoji];
+      if (index === undefined) return '无效的恐怖密码格式！👻';
+      bigNumber = bigNumber * 12n + BigInt(index);
     }
     
     // Convert big number back to bytes
@@ -202,15 +222,15 @@ const decodeText = (encoded: string): string => {
       
       return result;
     } catch (error) {
-      return wasTruncated ? 'Truncated text...' : 'Invalid spooky code format! 👻';
+      return wasTruncated ? '截断的文本...' : '无效的恐怖密码格式！👻';
     }
   } catch (error) {
-    return 'Invalid spooky code format! 👻';
+    return '无效的恐怖密码格式！👻';
   }
 };
 
-// Halloween emojis for floating animation
-const HALLOWEEN_EMOJIS = ['😈', '👻', '🎃', '🦇', '☠️', '🧟‍♀️', '🔮', '🩸', '🦴', '🕸️', '🪦', '🪄'];
+// Halloween emojis for floating animation (using the same emojis as encoding)
+const FLOATING_EMOJIS = ['😈', '👻', '🎃', '🦇', '☠️', '🧙‍♀️', '🔮', '🩸', '🦴', '🕸️', '🪦', '🪄'];
 
 const SpookyWhisper: React.FC = () => {
   const { t } = useLanguage();
@@ -268,7 +288,7 @@ const SpookyWhisper: React.FC = () => {
         result = encodeText(inputText);
       } else {
         result = decodeText(inputText);
-        if (result.includes('无效的神秘代码格式！👻')) {
+        if (result.includes('无效的恐怖密码格式！👻')) {
           toast.error(t('invalidCode'));
           playSound('error');
           setIsProcessing(false);
@@ -331,7 +351,7 @@ const SpookyWhisper: React.FC = () => {
       <div className="absolute inset-0 bg-gradient-to-br from-purple-900/80 via-slate-900/90 to-orange-900/80" />
       
       {/* Floating Halloween Emojis */}
-      {HALLOWEEN_EMOJIS.map((emoji, index) => (
+      {FLOATING_EMOJIS.map((emoji, index) => (
         <FloatingEmoji
           key={index}
           emoji={emoji}
