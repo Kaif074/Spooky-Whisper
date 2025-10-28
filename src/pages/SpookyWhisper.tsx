@@ -20,73 +20,19 @@ const EMOJI_TO_INDEX: { [key: string]: number } = {
 const encodeText = (text: string): string => {
   if (!text.trim()) return '';
   
-  // Calculate maximum input length that can fit in reasonable emoji count
-  // Using base-12 system with 12 emojis, more efficient than base-6
-  const maxDataEmojis = 15; // Conservative limit for data emojis
+  // 移除人工限制，允许编码任意长度的文本以确保完整性
+  // 使用base-12系统，12个表情符号，比base-6更高效
   
-  // Convert text to UTF-8 bytes
+  // 将文本转换为UTF-8字节
   const textBytes = new TextEncoder().encode(text);
   
-  // Calculate how many characters we can encode within emoji limit
-  let maxBytes = textBytes.length;
-  let estimatedEmojis = 0;
-  
-  // Iteratively find maximum bytes that fit within emoji limit
-  do {
-    // Convert bytes to big number for base-12 conversion
-    let tempBigNum = 0n;
-    for (let i = 0; i < maxBytes; i++) {
-      tempBigNum = tempBigNum * 256n + BigInt(textBytes[i]);
-    }
-    
-    // Calculate required emojis for this big number
-    estimatedEmojis = 0;
-    if (tempBigNum === 0n) {
-      estimatedEmojis = 1;
-    } else {
-      let temp = tempBigNum;
-      while (temp > 0n) {
-        estimatedEmojis++;
-        temp = temp / 12n; // Base-12 system
-      }
-    }
-    
-    if (estimatedEmojis > maxDataEmojis) {
-      maxBytes--;
-    }
-  } while (estimatedEmojis > maxDataEmojis && maxBytes > 0);
-  
-  // Truncate input if necessary, ensuring UTF-8 character boundaries
-  let inputBytes = textBytes.slice(0, maxBytes);
-  
-  // Ensure we don't break UTF-8 character boundaries
-  if (maxBytes < textBytes.length) {
-    // Try to decode the truncated bytes to check for valid UTF-8
-    try {
-      new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(inputBytes));
-    } catch (error) {
-      // If decoding fails, we've broken a UTF-8 character, so reduce by one byte and try again
-      while (inputBytes.length > 0) {
-        inputBytes = inputBytes.slice(0, -1);
-        try {
-          new TextDecoder('utf-8', { fatal: true }).decode(new Uint8Array(inputBytes));
-          break; // Successfully decoded, we found a valid boundary
-        } catch (e) {
-          // Continue reducing
-        }
-      }
-    }
-  }
-  
-  const wasTruncated = inputBytes.length < textBytes.length;
-  
-  // Convert bytes to big number
+  // 将字节转换为大数
   let bigNumber = 0n;
-  for (let i = 0; i < inputBytes.length; i++) {
-    bigNumber = bigNumber * 256n + BigInt(inputBytes[i]);
+  for (let i = 0; i < textBytes.length; i++) {
+    bigNumber = bigNumber * 256n + BigInt(textBytes[i]);
   }
   
-  // Convert big number to base-12 emojis
+  // 将大数转换为base-12表情符号
   const dataEmojis: string[] = [];
   if (bigNumber === 0n) {
     dataEmojis.push(HALLOWEEN_EMOJIS[0]);
@@ -99,9 +45,9 @@ const encodeText = (text: string): string => {
     }
   }
   
-  // Encode original byte length in base-12
+  // 用base-12编码原始字节长度
   const lengthEmojis: string[] = [];
-  let lengthNum = BigInt(inputBytes.length);
+  let lengthNum = BigInt(textBytes.length);
   if (lengthNum === 0n) {
     lengthEmojis.push(HALLOWEEN_EMOJIS[0]);
   } else {
@@ -112,12 +58,8 @@ const encodeText = (text: string): string => {
     }
   }
   
-  // Build result: [length_emojis] + separator + [data_emojis] + optional truncation indicator
-  let result = [...lengthEmojis, '🔥', ...dataEmojis]; // 🔥 as separator
-  
-  if (wasTruncated) {
-    result.push('💀'); // 💀 as truncation indicator
-  }
+  // 构建结果：[长度表情符号] + 分隔符 + [数据表情符号]
+  let result = [...lengthEmojis, '🔥', ...dataEmojis]; // 🔥作为分隔符
   
   return result.join('');
 };
@@ -161,24 +103,16 @@ const decodeText = (encoded: string): string => {
   if (!encoded.trim()) return '';
   
   try {
-    // Split emojis properly
+    // 正确分割表情符号
     const emojis = splitEmojis(encoded.trim());
     const separatorIndex = emojis.indexOf('🔥');
     
     if (separatorIndex === -1) return '无效的恐怖密码格式！👻';
     
     const lengthEmojis = emojis.slice(0, separatorIndex);
-    let dataEmojis = emojis.slice(separatorIndex + 1);
+    const dataEmojis = emojis.slice(separatorIndex + 1);
     
-    // Check for truncation indicator
-    const wasTruncated = dataEmojis.length > 0 && 
-                        dataEmojis[dataEmojis.length - 1] === '💀';
-    
-    if (wasTruncated) {
-      dataEmojis = dataEmojis.slice(0, -1);
-    }
-    
-    // Decode original byte length from base-12
+    // 从base-12解码原始字节长度
     let originalLength = 0n;
     for (const emoji of lengthEmojis) {
       const index = EMOJI_TO_INDEX[emoji];
@@ -186,7 +120,7 @@ const decodeText = (encoded: string): string => {
       originalLength = originalLength * 12n + BigInt(index);
     }
     
-    // Decode data back to big number from base-12
+    // 从base-12将数据解码回大数
     let bigNumber = 0n;
     for (const emoji of dataEmojis) {
       const index = EMOJI_TO_INDEX[emoji];
@@ -194,15 +128,15 @@ const decodeText = (encoded: string): string => {
       bigNumber = bigNumber * 12n + BigInt(index);
     }
     
-    // Convert big number back to bytes
+    // 将大数转换回字节
     const bytes: number[] = [];
     const targetLength = Number(originalLength);
     let tempBigNumber = bigNumber;
     
-    // Extract bytes from big number - handle leading zeros properly
+    // 从大数提取字节 - 正确处理前导零
     for (let i = 0; i < targetLength; i++) {
       if (tempBigNumber === 0n) {
-        // Pad with leading zeros if big number is exhausted
+        // 如果大数已耗尽，用前导零填充
         bytes.unshift(0);
       } else {
         bytes.unshift(Number(tempBigNumber % 256n));
@@ -210,19 +144,13 @@ const decodeText = (encoded: string): string => {
       }
     }
     
-    // Convert bytes back to text
+    // 将字节转换回文本
     try {
       const uint8Array = new Uint8Array(bytes);
-      let result = new TextDecoder('utf-8', { fatal: false }).decode(uint8Array);
-      
-      // Add truncation indicator if text was truncated
-      if (wasTruncated) {
-        result += '...';
-      }
-      
+      const result = new TextDecoder('utf-8', { fatal: false }).decode(uint8Array);
       return result;
     } catch (error) {
-      return wasTruncated ? '截断的文本...' : '无效的恐怖密码格式！👻';
+      return '无效的恐怖密码格式！👻';
     }
   } catch (error) {
     return '无效的恐怖密码格式！👻';
