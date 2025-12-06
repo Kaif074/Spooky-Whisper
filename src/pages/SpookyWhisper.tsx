@@ -20,19 +20,19 @@ const EMOJI_TO_INDEX: { [key: string]: number } = {
 const encodeText = (text: string): string => {
   if (!text.trim()) return '';
   
-  // 移除人工限制，允许编码任意长度的文本以确保完整性
-  // 使用base-12系统，12个表情符号，比base-6更高效
+  // Remove artificial restrictions, allow encoding text of any length to ensure completeness
+  // Use base-12 system, 12 emojis, more efficient than base-6
   
-  // 将文本转换为UTF-8字节
+  // Convert text to UTF-8 bytes
   const textBytes = new TextEncoder().encode(text);
   
-  // 将字节转换为大数
+  // Convert bytes to big number
   let bigNumber = 0n;
   for (let i = 0; i < textBytes.length; i++) {
     bigNumber = bigNumber * 256n + BigInt(textBytes[i]);
   }
   
-  // 将大数转换为base-12表情符号
+  // Convert big number to base-12 emojis
   const dataEmojis: string[] = [];
   if (bigNumber === 0n) {
     dataEmojis.push(HALLOWEEN_EMOJIS[0]);
@@ -45,7 +45,7 @@ const encodeText = (text: string): string => {
     }
   }
   
-  // 用base-12编码原始字节长度
+  // Encode original byte length with base-12
   const lengthEmojis: string[] = [];
   let lengthNum = BigInt(textBytes.length);
   if (lengthNum === 0n) {
@@ -58,8 +58,8 @@ const encodeText = (text: string): string => {
     }
   }
   
-  // 构建结果：[长度表情符号] + 分隔符 + [数据表情符号]
-  let result = [...lengthEmojis, '🔥', ...dataEmojis]; // 🔥作为分隔符
+  // Build result: [length emojis] + separator + [data emojis]
+  let result = [...lengthEmojis, '🔥', ...dataEmojis]; // 🔥 as separator
   
   return result.join('');
 };
@@ -103,40 +103,40 @@ const decodeText = (encoded: string): string => {
   if (!encoded.trim()) return '';
   
   try {
-    // 正确分割表情符号
+    // Correctly split emojis
     const emojis = splitEmojis(encoded.trim());
     const separatorIndex = emojis.indexOf('🔥');
     
-    if (separatorIndex === -1) return '无效的恐怖密码格式！👻';
+    if (separatorIndex === -1) return 'अमान्य रहस्यमय कोड प्रारूप! 👻';
     
     const lengthEmojis = emojis.slice(0, separatorIndex);
     const dataEmojis = emojis.slice(separatorIndex + 1);
     
-    // 从base-12解码原始字节长度
+    // Decode original byte length from base-12
     let originalLength = 0n;
     for (const emoji of lengthEmojis) {
       const index = EMOJI_TO_INDEX[emoji];
-      if (index === undefined) return '无效的恐怖密码格式！👻';
+      if (index === undefined) return 'अमान्य रहस्यमय कोड प्रारूप! 👻';
       originalLength = originalLength * 12n + BigInt(index);
     }
     
-    // 从base-12将数据解码回大数
+    // Decode data back to big number from base-12
     let bigNumber = 0n;
     for (const emoji of dataEmojis) {
       const index = EMOJI_TO_INDEX[emoji];
-      if (index === undefined) return '无效的恐怖密码格式！👻';
+      if (index === undefined) return 'अमान्य रहस्यमय कोड प्रारूप! 👻';
       bigNumber = bigNumber * 12n + BigInt(index);
     }
     
-    // 将大数转换回字节
+    // Convert big number back to bytes
     const bytes: number[] = [];
     const targetLength = Number(originalLength);
     let tempBigNumber = bigNumber;
     
-    // 从大数提取字节 - 正确处理前导零
+    // Extract bytes from big number - correctly handle leading zeros
     for (let i = 0; i < targetLength; i++) {
       if (tempBigNumber === 0n) {
-        // 如果大数已耗尽，用前导零填充
+        // If big number is exhausted, fill with leading zeros
         bytes.unshift(0);
       } else {
         bytes.unshift(Number(tempBigNumber % 256n));
@@ -144,16 +144,16 @@ const decodeText = (encoded: string): string => {
       }
     }
     
-    // 将字节转换回文本
+    // Convert bytes back to text
     try {
       const uint8Array = new Uint8Array(bytes);
       const result = new TextDecoder('utf-8', { fatal: false }).decode(uint8Array);
       return result;
     } catch (error) {
-      return '无效的恐怖密码格式！👻';
+      return 'अमान्य रहस्यमय कोड प्रारूप! 👻';
     }
   } catch (error) {
-    return '无效的恐怖密码格式！👻';
+    return 'अमान्य रहस्यमय कोड प्रारूप! 👻';
   }
 };
 
@@ -216,7 +216,7 @@ const SpookyWhisper: React.FC = () => {
         result = encodeText(inputText);
       } else {
         result = decodeText(inputText);
-        if (result.includes('无效的恐怖密码格式！👻')) {
+        if (result.includes('अमान्य रहस्यमय कोड प्रारूप! 👻')) {
           toast.error(t('invalidCode'));
           playSound('error');
           setIsProcessing(false);

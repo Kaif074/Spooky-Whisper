@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, ReactNode } from 'react';
 
-type Language = 'en' | 'zh';
+type Language = 'en' | 'hi';
 
 interface LanguageContextType {
   language: Language;
@@ -39,7 +39,7 @@ const translations = {
     encodeDesc: 'Transform your text into spooky Halloween emoji combinations',
     decodeDesc: 'Convert spooky emoji codes back to readable text',
     magicCombination: 'Uses magical combinations of: 😈👻🎃🦇☠️🧙‍♀️🔮🩸🦴🕸️🪦🪄 (separated by 🔥)',
-    fullSupport: 'Fully reversible algorithm, supports English, Chinese and all Unicode characters! 🌟',
+    fullSupport: 'Fully reversible algorithm, supports English, Hindi and all Unicode characters! 🌟',
     
     // Example
     tryExample: '✨ Try this example:',
@@ -57,53 +57,53 @@ const translations = {
     // Language toggle
     language: 'Language'
   },
-  zh: {
+  hi: {
     // Header
-    title: '神秘密语',
-    subtitle: '将您的消息转换为神秘的万圣节代码！🎃✨',
+    title: 'रहस्यमय फुसफुसाहट',
+    subtitle: 'अपने संदेशों को रहस्यमय हैलोवीन कोड में बदलें! 🎃✨',
     
     // Mode buttons
-    encodeMode: '🔮 编码模式',
-    decodeMode: '🔓 解码模式',
+    encodeMode: '🔮 एनकोड मोड',
+    decodeMode: '🔓 डिकोड मोड',
     
     // Input/Output labels
-    yourMessage: '📝 您的消息',
-    spookyCode: '🎭 神秘代码',
+    yourMessage: '📝 आपका संदेश',
+    spookyCode: '🎭 रहस्यमय कोड',
     
     // Placeholders
-    enterMessage: '在此输入您的秘密消息...',
-    pasteCode: '在此粘贴您的神秘代码...',
-    codeWillAppear: '您的神秘代码将在此显示...',
-    messageWillAppear: '您的解码消息将在此显示...',
+    enterMessage: 'यहाँ अपना गुप्त संदेश दर्ज करें...',
+    pasteCode: 'यहाँ अपना रहस्यमय कोड पेस्ट करें...',
+    codeWillAppear: 'आपका रहस्यमय कोड यहाँ दिखाई देगा...',
+    messageWillAppear: 'आपका डिकोड किया गया संदेश यहाँ दिखाई देगा...',
     
     // Buttons
-    encodeMessage: '编码消息',
-    decodeWhisper: '解码密语',
-    castingSpell: '施展魔法中...',
-    copyResult: '复制结果',
+    encodeMessage: 'संदेश एनकोड करें',
+    decodeWhisper: 'फुसफुसाहट डिकोड करें',
+    castingSpell: 'जादू चल रहा है...',
+    copyResult: 'परिणाम कॉपी करें',
     
     // Instructions
-    howItWorks: '🎃 工作原理：',
-    encodeDesc: '将您的文本转换为神秘的万圣节表情符号组合',
-    decodeDesc: '将神秘表情符号代码转换回可读文本',
-    magicCombination: '使用魔法组合：😈👻🎃🦇☠️🧙‍♀️🔮🩸🦴🕸️🪦🪄（用🔥分隔）',
-    fullSupport: '完全可逆算法，支持中英文及所有Unicode字符！🌟',
+    howItWorks: '🎃 यह कैसे काम करता है:',
+    encodeDesc: 'अपने टेक्स्ट को रहस्यमय हैलोवीन इमोजी संयोजनों में बदलें',
+    decodeDesc: 'रहस्यमय इमोजी कोड को पठनीय टेक्स्ट में वापस बदलें',
+    magicCombination: 'जादुई संयोजनों का उपयोग करता है: 😈👻🎃🦇☠️🧙‍♀️🔮🩸🦴🕸️🪦🪄 (🔥 द्वारा अलग किया गया)',
+    fullSupport: 'पूरी तरह से प्रतिवर्ती एल्गोरिदम, अंग्रेजी, हिंदी और सभी यूनिकोड वर्णों का समर्थन करता है! 🌟',
     
     // Example
-    tryExample: '✨ 试试这个例子：',
-    exampleInput: '输入：',
-    exampleOutput: '输出：',
+    tryExample: '✨ इस उदाहरण को आज़माएं:',
+    exampleInput: 'इनपुट:',
+    exampleOutput: 'आउटपुट:',
     exampleText: '"Hello!"',
     exampleResult: '🔮🔥🦴🪄👻🩸👻🎃☠️🪄🔮😈🕸️👻🧙‍♀️',
-    tryExampleBtn: '试试例子 🎯',
+    tryExampleBtn: 'उदाहरण आज़माएं 🎯',
     
     // Toast messages
-    copySuccess: '成功复制到剪贴板！🎉',
-    copyError: '复制失败，请手动选择文本复制 😱',
-    invalidCode: '无效的恐怖密码格式！👻',
+    copySuccess: 'क्लिपबोर्ड पर सफलतापूर्वक कॉपी किया गया! 🎉',
+    copyError: 'कॉपी विफल रहा, कृपया मैन्युअल रूप से टेक्स्ट का चयन करें और कॉपी करें 😱',
+    invalidCode: 'अमान्य रहस्यमय कोड प्रारूप! 👻',
     
     // Language toggle
-    language: '语言'
+    language: 'भाषा'
   }
 };
 
